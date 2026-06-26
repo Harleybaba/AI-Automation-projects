@@ -1,0 +1,193 @@
+{
+  "name": "Week 3- Content Repurposing Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "5a9833d7-a600-4cb5-a309-101a273e8810",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "94fc0c87-9438-4073-b949-b178268e72f7",
+      "name": "Webhook",
+      "webhookId": "5a9833d7-a600-4cb5-a309-101a273e8810"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { model: \"llama-3.3-70b-versatile\", messages: [ { role: \"system\", content: \"You are a social media content expert. When given a product or business description, you generate platform-specific content that drives engagement and sales.\" }, { role: \"user\", content: \"Create 3 versions of social media content for this product:\\n\\n\" + $json.body.content + \"\\n\\n1. LINKEDIN: Professional tone, 150 words max, focus on business value\\n2. TWITTER: Punchy, under 280 characters, include 3 relevant hashtags\\n3. INSTAGRAM: Conversational, engaging, 100 words max, include 5 hashtags\\n\\nFormat your response exactly like this:\\nLINKEDIN:\\n[content]\\n\\nTWITTER:\\n[content]\\n\\nINSTAGRAM:\\n[content]\" } ] } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        192,
+        0
+      ],
+      "id": "f56f5d1e-7fad-4ec7-9393-0da0d710f59f",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hxAPXZn11iHZrQlF",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1UVyQD60nlRk8pdKtBlQ4MWwktDsGNmrA8gwQ2L2DfFU",
+          "mode": "list",
+          "cachedResultName": "Content Repurposing Output",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UVyQD60nlRk8pdKtBlQ4MWwktDsGNmrA8gwQ2L2DfFU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UVyQD60nlRk8pdKtBlQ4MWwktDsGNmrA8gwQ2L2DfFU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ new Date().toISOString() }}",
+            "Original Content": "={{ $('Webhook').first().json.body.content }}",
+            "Full Output": "={{ $('HTTP Request').first().json.choices[0].message.content }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Original Content",
+              "displayName": "Original Content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Full Output",
+              "displayName": "Full Output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        320,
+        0
+      ],
+      "id": "82da6b2a-f3d6-46f5-b8be-238bad39414c",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Dxzjs6FsZUNnG1b7",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "1872938494",
+        "text": "={{ \"✅ Content ready for: \" + $('Webhook').first().json.body.content.substring(0, 80) + \"...\\n\\nCheck your Google Sheet for the full LinkedIn, Twitter & Instagram posts.\" }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        512,
+        0
+      ],
+      "id": "f2a515ae-df96-4d60-9cba-09f1461abdc9",
+      "name": "Send a text message",
+      "webhookId": "3f362097-61a8-4688-8562-ba6ece5b5e6c",
+      "credentials": {
+        "telegramApi": {
+          "id": "XHepJSG7hrcPHalF",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "eace5ef7-02ca-4f32-99b7-27d38501e48d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ea99a6386692c9f31b329b78ab0ad4f999ce7168cc3e57999eab63625f8f3f27"
+  },
+  "nodeGroups": [],
+  "id": "LeN23qEVZSP9r4Ei",
+  "tags": []
+}

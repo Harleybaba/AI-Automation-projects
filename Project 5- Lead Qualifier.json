@@ -1,0 +1,224 @@
+{
+  "name": "Project 5- Lead Qualifier",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fb03c58a-e15a-49a8-bd0c-fd7fa20d108b",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "31189fac-a66f-4ccb-94f7-54df57e44514",
+      "name": "Webhook",
+      "webhookId": "fb03c58a-e15a-49a8-bd0c-fd7fa20d108b"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { model: \"llama-3.3-70b-versatile\", messages: [ { role: \"system\", content: \"You are a lead qualification expert for a B2B automation agency. Analyze incoming leads and score them.\" }, { role: \"user\", content: \"Qualify this lead and respond in exactly this format:\\n\\nSCORE: [Hot/Warm/Cold]\\nREASON: [One sentence explaining the score]\\nACTION: [Recommended next step]\\nPRIORITY: [High/Medium/Low]\\n\\nLead details:\\nName: \" + $json.body.name + \"\\nBusiness: \" + $json.body.business + \"\\nEmail: \" + $json.body.email + \"\\nPhone: \" + $json.body.phone + \"\\nMessage: \" + $json.body.message } ] } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "5ec1ef3c-6819-4b14-8c2b-aba7a04a88fa",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hxAPXZn11iHZrQlF",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1BniY8VUyBBObgExpw2spJ5kQZBAv82Steq6az4k7hDI",
+          "mode": "list",
+          "cachedResultName": "Lead Qualifier",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BniY8VUyBBObgExpw2spJ5kQZBAv82Steq6az4k7hDI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BniY8VUyBBObgExpw2spJ5kQZBAv82Steq6az4k7hDI/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ new Date().toISOString() }}",
+            "Name": "={{ $('Webhook').first().json.body.name }}",
+            "Business": "={{ $('Webhook').first().json.body.business }}",
+            "Email": "={{ $('Webhook').first().json.body.email }}",
+            "Message": "={{ $('Webhook').first().json.body.message }}",
+            "AI Qualification": "={{ $('HTTP Request').first().json.choices[0].message.content }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Business",
+              "displayName": "Business",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI Qualification",
+              "displayName": "AI Qualification",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        336,
+        0
+      ],
+      "id": "a3c1be1c-7b32-481c-b034-99ab1fcc1a0e",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Dxzjs6FsZUNnG1b7",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "=1872938494",
+        "text": "={{ \"🔥 NEW LEAD - \" + $('Webhook').first().json.body.name + \" (\" + $('Webhook').first().json.body.business + \")\\n\\n\" + $('HTTP Request').first().json.choices[0].message.content + \"\\n\\n📧 \" + $('Webhook').first().json.body.email + \"\\n📞 \" + $('Webhook').first().json.body.phone }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        528,
+        0
+      ],
+      "id": "1d45db73-b9ed-4332-bf5c-0d6d3fa0ddee",
+      "name": "Send a text message",
+      "webhookId": "2bc10410-0f20-43d6-9f64-aa5d3ee0aa3e",
+      "credentials": {
+        "telegramApi": {
+          "id": "XHepJSG7hrcPHalF",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "ca5f14ad-aff4-4a2c-b718-3b98c9bfac50",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ea99a6386692c9f31b329b78ab0ad4f999ce7168cc3e57999eab63625f8f3f27"
+  },
+  "nodeGroups": [],
+  "id": "yCQxHhLoxyDhhMJb",
+  "tags": []
+}

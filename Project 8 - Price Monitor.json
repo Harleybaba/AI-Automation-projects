@@ -1,0 +1,263 @@
+{
+  "name": "Project 8 - Price Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "549da94e-aa61-4975-86b2-35ef00096e42",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.exchangerate-api.com/v4/latest/USD",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        160,
+        0
+      ],
+      "id": "12fb19bd-c5d3-4eb0-b030-fea015aca339",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rates = $input.first().json.rates;\nconst currentNGN = rates.NGN;\nconst previousNGN = 1580; // We'll update this from Google Sheets later\n\nconst change = currentNGN - previousNGN;\nconst changePercent = ((change / previousNGN) * 100).toFixed(2);\nconst significant = Math.abs(changePercent) >= 1; // Alert if 1% or more change\n\nreturn [{\n  json: {\n    date: $input.first().json.date,\n    current_rate: currentNGN,\n    previous_rate: previousNGN,\n    change: change.toFixed(2),\n    change_percent: changePercent,\n    significant_change: significant,\n    alert_message: significant \n      ? `🚨 USD/NGN RATE ALERT\\n\\nPrevious: ₦${previousNGN}\\nCurrent: ₦${currentNGN}\\nChange: ${change > 0 ? '+' : ''}${change.toFixed(2)} (${changePercent}%)\\n\\nReview your import pricing immediately.`\n      : `✅ USD/NGN stable at ₦${currentNGN}`\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        0
+      ],
+      "id": "bd73c95f-c0fd-4c87-8640-ee60ec6776f6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6778a623-1cb5-43fb-8eaa-93f1553fdbd9",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        496,
+        0
+      ],
+      "id": "f514288a-3f2d-4704-8a77-8fda0046027e",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "1872938494",
+        "text": "={{ $json.alert_message }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        656,
+        -32
+      ],
+      "id": "4400c524-c41f-4d81-a937-a073153bd4fb",
+      "name": "Send a text message",
+      "webhookId": "cf622d69-609c-4105-811b-3c3df8eca47b",
+      "credentials": {
+        "telegramApi": {
+          "id": "XHepJSG7hrcPHalF",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1oLoO8cmm6zInOFc8NW96gYfB9k8imTYS39b-3ursoXM",
+          "mode": "list",
+          "cachedResultName": "Rate monitor",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oLoO8cmm6zInOFc8NW96gYfB9k8imTYS39b-3ursoXM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oLoO8cmm6zInOFc8NW96gYfB9k8imTYS39b-3ursoXM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $json.date }}",
+            "Rate": "={{ $json.current_rate }}",
+            "Change%": "={{ $json.change_percent }}",
+            "Alert sent": "={{ $json.significant_change }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Rate",
+              "displayName": "Rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Change%",
+              "displayName": "Change%",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Alert sent",
+              "displayName": "Alert sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        816,
+        -32
+      ],
+      "id": "c9124c72-d5f8-4e48-ab9b-3a4db01affb5",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Dxzjs6FsZUNnG1b7",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "a07ce413-3480-46ec-9892-a5aef7ba0c34",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ea99a6386692c9f31b329b78ab0ad4f999ce7168cc3e57999eab63625f8f3f27"
+  },
+  "nodeGroups": [],
+  "id": "PBZfMmPWRqmCLyyF",
+  "tags": []
+}

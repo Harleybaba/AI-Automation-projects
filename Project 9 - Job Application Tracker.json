@@ -1,0 +1,297 @@
+{
+  "name": "Project 9 - Job Application Tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "2ffba01f-8155-4f75-9cac-b46acaa43e4a",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "41d82d26-0314-40eb-bac9-06f6d34a53c7",
+      "name": "Webhook",
+      "webhookId": "2ffba01f-8155-4f75-9cac-b46acaa43e4a"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1fQ-DpxTUbf6OGC6foWy6wPE6epb-8A6_4Y3Ech5vcyY",
+          "mode": "list",
+          "cachedResultName": "Job Application Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fQ-DpxTUbf6OGC6foWy6wPE6epb-8A6_4Y3Ech5vcyY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fQ-DpxTUbf6OGC6foWy6wPE6epb-8A6_4Y3Ech5vcyY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date Applied": "={{ $json.body.date_applied }}",
+            "Location": "={{ $json.body.location }}",
+            "Company": "={{ $json.body.company }}",
+            "Role": "={{ $json.body.role }}",
+            "Salary Range": "={{ $json.body.salary_range }}",
+            "Contact": "={{ $json.body.contact }}",
+            "Job URL": "={{ $json.body.job_url }}",
+            "Notes": "={{ $json.body.notes }}",
+            "Status": "Applied",
+            "Follow Up Date": "={{ new Date(Date.now() + 7*24*60*60*1000).toISOString().split('T')[0] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date Applied",
+              "displayName": "Date Applied",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Role",
+              "displayName": "Role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Salary Range",
+              "displayName": "Salary Range",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Contact",
+              "displayName": "Contact",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job URL",
+              "displayName": "Job URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Follow Up Date",
+              "displayName": "Follow Up Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        192,
+        0
+      ],
+      "id": "0735ea4c-b6cf-4556-8bd1-9a23bd46c9de",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Dxzjs6FsZUNnG1b7",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { model: \"llama-3.3-70b-versatile\", messages: [ { role: \"system\", content: \"You are a professional career coach helping a talented AI automation engineer follow up on job applications. Write concise, confident, non-desperate follow-up emails.\" }, { role: \"user\", content: \"Write a short follow-up email I can send 7 days after applying for this role:\\n\\nCompany: \" + $('Webhook').first().json.body.company + \"\\nRole: \" + $('Webhook').first().json.body.role + \"\\nContact: \" + $('Webhook').first().json.body.contact + \"\\nMy notes: \" + $('Webhook').first().json.body.notes + \"\\n\\nKeep it under 100 words. Professional but personable. End with my name: Harley Alli.\" } ] } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        320,
+        0
+      ],
+      "id": "7ae96121-aade-497b-9de3-51e1c48e8e7a",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hxAPXZn11iHZrQlF",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook').first().json.body.contact }}",
+        "subject": "={{ \"Following up - \" + $('Webhook').first().json.body.role + \" at \" + $('Webhook').first().json.body.company }}",
+        "message": "={{ $('HTTP Request').first().json.choices[0].message.content }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        512,
+        0
+      ],
+      "id": "98668140-a351-41b4-a647-0f188246117d",
+      "name": "Send a message",
+      "webhookId": "3d2d6de1-ddac-43db-93ea-b1e0f7f9490f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "tNcq2S2Ox3UDSmkv",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "1872938494",
+        "text": "={{ \"📋 Application Logged!\\n\\n🏢 \" + $('Webhook').first().json.body.company + \"\\n💼 \" + $('Webhook').first().json.body.role + \"\\n💰 \" + $('Webhook').first().json.body.salary_range + \"\\n📅 Follow-up due: \" + new Date(Date.now() + 7*24*60*60*1000).toISOString().split('T')[0] + \"\\n\\n✉️ Follow-up email draft generated and sent.\" }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        -16
+      ],
+      "id": "7118e354-702b-4697-9127-9737ca1fba66",
+      "name": "Send a text message",
+      "webhookId": "858b8343-f896-4cb5-aff6-2db83572247f",
+      "credentials": {
+        "telegramApi": {
+          "id": "XHepJSG7hrcPHalF",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "f818c856-2128-410d-8c87-4155fbd959b2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ea99a6386692c9f31b329b78ab0ad4f999ce7168cc3e57999eab63625f8f3f27"
+  },
+  "nodeGroups": [],
+  "id": "CuOydOWGB2aa2BTp",
+  "tags": []
+}

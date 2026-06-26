@@ -1,0 +1,250 @@
+{
+  "name": "project 6 - Invoice Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ba557a2a-c25f-47c7-95ea-bd3e0909e4c8",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a5f5e7dd-c8d4-4fdd-9b79-94e2a78f5638",
+      "name": "Webhook",
+      "webhookId": "ba557a2a-c25f-47c7-95ea-bd3e0909e4c8"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body;\nconst items = body.items;\n\n// Calculate totals\nlet subtotal = 0;\nconst itemRows = items.map(item => {\n  const lineTotal = item.quantity * item.unit_price;\n  subtotal += lineTotal;\n  return `\n    <tr>\n      <td style=\"padding: 10px; border-bottom: 1px solid #eee;\">${item.description}</td>\n      <td style=\"padding: 10px; border-bottom: 1px solid #eee; text-align: center;\">${item.quantity}</td>\n      <td style=\"padding: 10px; border-bottom: 1px solid #eee; text-align: right;\">₦${item.unit_price.toLocaleString()}</td>\n      <td style=\"padding: 10px; border-bottom: 1px solid #eee; text-align: right;\">₦${lineTotal.toLocaleString()}</td>\n    </tr>\n  `;\n}).join('');\n\nconst vat = subtotal * 0.075;\nconst total = subtotal + vat;\n\nconst invoiceHTML = `\n<!DOCTYPE html>\n<html>\n<body style=\"font-family: Arial, sans-serif; max-width: 700px; margin: 0 auto; padding: 20px;\">\n  <div style=\"background: #1a1a2e; color: white; padding: 30px; border-radius: 8px 8px 0 0;\">\n    <h1 style=\"margin: 0;\">${body.business_name}</h1>\n    <p style=\"margin: 5px 0 0 0; opacity: 0.8;\">Professional Services Invoice</p>\n  </div>\n  <div style=\"background: #f8f9fa; padding: 20px; display: flex; justify-content: space-between;\">\n    <div>\n      <strong>Bill To:</strong><br>\n      ${body.client_name}<br>\n      ${body.client_email}\n    </div>\n    <div style=\"text-align: right;\">\n      <strong>Invoice #:</strong> ${body.invoice_number}<br>\n      <strong>Date:</strong> ${new Date().toLocaleDateString('en-NG')}<br>\n      <strong>Due Date:</strong> ${new Date(Date.now() + 14*24*60*60*1000).toLocaleDateString('en-NG')}\n    </div>\n  </div>\n  <table style=\"width: 100%; border-collapse: collapse; margin-top: 20px;\">\n    <thead>\n      <tr style=\"background: #1a1a2e; color: white;\">\n        <th style=\"padding: 12px; text-align: left;\">Description</th>\n        <th style=\"padding: 12px; text-align: center;\">Qty</th>\n        <th style=\"padding: 12px; text-align: right;\">Unit Price</th>\n        <th style=\"padding: 12px; text-align: right;\">Total</th>\n      </tr>\n    </thead>\n    <tbody>${itemRows}</tbody>\n  </table>\n  <div style=\"text-align: right; padding: 20px; background: #f8f9fa;\">\n    <p>Subtotal: ₦${subtotal.toLocaleString()}</p>\n    <p>VAT (7.5%): ₦${vat.toLocaleString()}</p>\n    <h2 style=\"color: #1a1a2e;\">Total: ₦${total.toLocaleString()}</h2>\n  </div>\n  <div style=\"background: #1a1a2e; color: white; padding: 20px; text-align: center; border-radius: 0 0 8px 8px;\">\n    <p>Payment due within 14 days. Thank you for your business.</p>\n  </div>\n</body>\n</html>\n`;\n\nreturn [{\n  json: {\n    business_name: body.business_name,\n    client_name: body.client_name,\n    client_email: body.client_email,\n    invoice_number: body.invoice_number,\n    subtotal: subtotal,\n    vat: vat,\n    total: total,\n    invoice_html: invoiceHTML\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        0
+      ],
+      "id": "3ad64f8f-24ea-4a07-b855-5d5e8bec8f88",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.client_email }}",
+        "subject": "={{ \"Invoice \" + $json.invoice_number + \" from \" + $json.business_name }}",
+        "message": "={{ $json.invoice_html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        384,
+        0
+      ],
+      "id": "1c76539d-2b2f-4bd3-8f2b-8840ae54ce97",
+      "name": "Send a message",
+      "webhookId": "66a17a0a-d8e5-410d-9744-98cbb236b63d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "tNcq2S2Ox3UDSmkv",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "=1EDxRQgHnZmq7YY6Ltv8IyrI2kPZdHmzDaPzhlQAdVdo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "=gid=0",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ new Date().toISOString() }}",
+            "Invoice Number": "={{ $json.invoice_number }}",
+            "Client": "={{ $json.client_name }}",
+            "Email": "={{ $json.client_email }}",
+            "Subtotal": "={{ $json.subtotal }}",
+            "VAT": "={{ $json.vat }}",
+            "Total": "={{ $json.total }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice Number",
+              "displayName": "Invoice Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Client",
+              "displayName": "Client",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Subtotal",
+              "displayName": "Subtotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "VAT",
+              "displayName": "VAT",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        544,
+        0
+      ],
+      "id": "89ba08c6-e604-4dea-b4a9-b96de786f87d",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Dxzjs6FsZUNnG1b7",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "1872938494",
+        "text": "={{ \"📄 Invoice Sent!\\n\\nInvoice: \" + $('Code in JavaScript').first().json.invoice_number + \"\\nClient: \" + $('Code in JavaScript').first().json.client_name + \"\\nTotal: ₦\" + $('Code in JavaScript').first().json.total.toLocaleString() + \"\\n\\nLogged to Google Sheets ✅\" }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        704,
+        0
+      ],
+      "id": "93e1e847-33ad-4cbc-9ebd-a8a62e59333e",
+      "name": "Send a text message",
+      "webhookId": "6f8514bf-5eaa-4dbe-9880-2ebe16699d20",
+      "credentials": {
+        "telegramApi": {
+          "id": "XHepJSG7hrcPHalF",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "64fa831a-fc61-4685-b1d6-8a67cf39bd7a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ea99a6386692c9f31b329b78ab0ad4f999ce7168cc3e57999eab63625f8f3f27"
+  },
+  "nodeGroups": [],
+  "id": "XtXJay25OC2YE4Wz",
+  "tags": []
+}
